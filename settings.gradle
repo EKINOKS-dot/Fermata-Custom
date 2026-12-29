@@ -11,7 +11,8 @@ gradle.ext.legacyUploadCertificateSha256 =
         '6bd055aeedbc13a67b05310f1e3fe0f1aa1dd690e1b7c2637aa5d31ea1ba910e'
 gradle.ext.approvedUploadCertificatesSha256 = [
     '51068eb8a6e52c64b3d684ba36a50bbf295529ba3abdeaaaab41f7a75c309ff6',
-    'a8fe79f7620b31c95ed788756af94790a315beef2ca279003c67b280929510ea'
+    'a8fe79f7620b31c95ed788756af94790a315beef2ca279003c67b280929510ea',
+    '7aac47f2e8992dc1884dab41bf45a37a5cc5906143de8a1c42dd2bb7a82fbfb5'
 
 ] as Set
 def localPropsFile = file('local.properties')
