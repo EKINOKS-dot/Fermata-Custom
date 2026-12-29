@@ -28,6 +28,27 @@ jobs:
             -keypass "${{ secrets.KEY_PASSWORD }}" \
             -dname "CN=Fermata, OU=Mobile, O=Custom, L=Istanbul, S=Istanbul, C=TR"
 
+      - name: Write signing properties to local.properties
+        env:
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_ABS="$(pwd)/release.keystore"
+
+          touch local.properties
+          grep -vE '^(storeFile|storePassword|keyAlias|keyPassword)=' local.properties > local.properties.tmp || true
+          {
+            cat local.properties.tmp
+            echo "storeFile=${KEYSTORE_ABS}"
+            echo "storePassword=${STORE_PASSWORD}"
+            echo "keyAlias=${KEY_ALIAS}"
+            echo "keyPassword=${KEY_PASSWORD}"
+          } > local.properties
+          rm -f local.properties.tmp
+          grep -E '^(storeFile|keyAlias)=' local.properties
+      
       - name: Build signed release APKs
         env:
           KEYSTORE_PATH: release.keystore
