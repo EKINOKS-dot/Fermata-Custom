@@ -19,11 +19,25 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build APKs
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Generate release keystore
+        run: |
+          keytool -genkeypair -v -keystore release.keystore \
+            -alias "${{ secrets.KEY_ALIAS }}" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "${{ secrets.KEYSTORE_PASSWORD }}" \
+            -keypass "${{ secrets.KEY_PASSWORD }}" \
+            -dname "CN=Fermata, OU=Mobile, O=Custom, L=Istanbul, S=Istanbul, C=TR"
 
-      - name: Upload APK artifact
+      - name: Build signed release APKs
+        env:
+          KEYSTORE_PATH: release.keystore
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fermatax-debug-apk
-          path: "**/*.apk"
+          name: fermatax-release-apk
+          path: "**/outputs/apk/release/*.apk"
