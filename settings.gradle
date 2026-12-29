@@ -10,7 +10,7 @@ gradle.ext.localProps = new Properties()
 gradle.ext.legacyUploadCertificateSha256 =
         '6bd055aeedbc13a67b05310f1e3fe0f1aa1dd690e1b7c2637aa5d31ea1ba910e'
 gradle.ext.approvedUploadCertificatesSha256 = [
-        'a86d576ff1ec0e3245f5a6152c5d8d66b5df8bb510820d75dc61110b19c3aeb4'
+        '51068eb8a6e52c64b3d684ba36a50bbf295529ba3abdeaaaab41f7a75c309ff6'
 ] as Set
 def localPropsFile = file('local.properties')
 if (localPropsFile.isFile()) {
