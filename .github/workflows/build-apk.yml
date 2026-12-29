@@ -19,15 +19,35 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      # 1) Keystore'u koşular arasında sabit tut (SHA-256 sürekli değişmesin)
+      - name: Cache release keystore
+        id: cache-keystore
+        uses: actions/cache@v4
+        with:
+          path: release.keystore
+          key: fermatax-keystore-${{ secrets.KEY_ALIAS }}-v1
+
+      # 2) Cache'te yoksa yalnızca bir kez üret
       - name: Generate release keystore
+        if: steps.cache-keystore.outputs.cache-hit != 'true'
+        env:
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v -keystore release.keystore \
-            -alias "${{ secrets.KEY_ALIAS }}" \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass "${{ secrets.KEYSTORE_PASSWORD }}" \
-            -keypass "${{ secrets.KEY_PASSWORD }}" \
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -storetype JKS \
+            -alias "${KEY_ALIAS}" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "${STORE_PASSWORD}" \
+            -keypass "${KEY_PASSWORD}" \
             -dname "CN=Fermata, OU=Mobile, O=Custom, L=Istanbul, S=Istanbul, C=TR"
 
+      # 3) settings.gradle'ın okuduğu local.properties dosyasını üret
       - name: Write signing properties to local.properties
         env:
           STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -36,6 +56,11 @@ jobs:
         run: |
           set -euo pipefail
           KEYSTORE_ABS="$(pwd)/release.keystore"
+
+          if [ ! -f "$KEYSTORE_ABS" ]; then
+            echo "ERROR: release.keystore bulunamadi: $KEYSTORE_ABS"
+            exit 1
+          fi
 
           touch local.properties
           grep -vE '^(storeFile|storePassword|keyAlias|keyPassword)=' local.properties > local.properties.tmp || true
@@ -47,18 +72,23 @@ jobs:
             echo "keyPassword=${KEY_PASSWORD}"
           } > local.properties
           rm -f local.properties.tmp
+
+          echo "local.properties hazir:"
           grep -E '^(storeFile|keyAlias)=' local.properties
-      
+
+      # 4) Gradle'a hem local.properties hem FERMATAX_* env ile imzalı APK derlet
       - name: Build signed release APKs
         env:
-          KEYSTORE_PATH: release.keystore
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          FERMATAX_STORE_FILE: release.keystore
+          FERMATAX_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          FERMATAX_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          FERMATAX_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
 
+      # 5) Çıkan APK'yı artifact olarak yükle
       - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: fermatax-release-apk
           path: "**/outputs/apk/release/*.apk"
+
